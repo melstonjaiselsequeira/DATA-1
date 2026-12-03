@@ -1,0 +1,42 @@
+layer: bronze
+table_name: accounts
+description: Raw custodial investment accounts (child of clients and fee_schedules).
+source_format: ORC
+bucket: bronze
+path_prefix: source/accounts
+file_glob: organisation_id=*/processing_date=*/*.orc
+partition_columns:
+  - name: organisation_id
+    type: String
+    path_regex: "organisation_id=([^/]+)"
+  - name: processing_date
+    type: Date
+    path_regex: "processing_date=([0-9]{4}-[0-9]{2}-[0-9]{2})"
+columns:
+  - name: account_id
+    type: String
+    nullable: true
+  - name: client_id
+    type: String
+    nullable: true
+  - name: fee_schedule_id
+    type: String
+    nullable: true
+  - name: account_type
+    type: String
+    nullable: true
+  - name: status
+    type: String
+    nullable: true
+  - name: currency
+    type: String
+    nullable: true
+  - name: cash_balance
+    type: Float64
+    nullable: true
+  - name: opened_date
+    type: String
+    nullable: true
+  - name: updated_at
+    type: String
+    nullable: true

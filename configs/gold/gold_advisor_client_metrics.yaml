@@ -1,0 +1,80 @@
+layer: gold
+table_name: gold_advisor_client_metrics
+description: Tenant-isolated advisor book-of-business scorecard across clients, accounts, portfolios, and executed trade volume.
+depends_on_silver:
+  - advisors
+  - clients
+  - accounts
+  - portfolios
+  - trades
+engine:
+  type: ReplacingMergeTree
+  params:
+    - "refreshed_at"
+  order_by:
+    - organisation_id
+    - advisor_id
+  rationale: >
+    ReplacingMergeTree(refreshed_at) is chosen because advisor book-of-business metrics
+    are mutable scorecards keyed by (organisation_id, advisor_id) that evolve as clients
+    onboard and trades settle.
+source:
+  base_table: advisors_current
+  alias: adv
+  joins:
+    - table: clients_current
+      alias: c
+      join_type: LEFT
+      condition: "adv.organisation_id = c.organisation_id AND adv.advisor_id = c.advisor_id"
+    - table: accounts_current
+      alias: a
+      join_type: LEFT
+      condition: "c.organisation_id = a.organisation_id AND c.client_id = a.client_id"
+    - table: portfolios_current
+      alias: p
+      join_type: LEFT
+      condition: "a.organisation_id = p.organisation_id AND a.account_id = p.account_id"
+    - table: trades_current
+      alias: tr
+      join_type: LEFT
+      condition: "p.organisation_id = tr.organisation_id AND p.portfolio_id = tr.portfolio_id"
+select:
+  - name: organisation_id
+    type: String
+    expression: "adv.organisation_id"
+  - name: advisor_id
+    type: String
+    expression: "adv.advisor_id"
+  - name: advisor_name
+    type: String
+    expression: "any(adv.advisor_name)"
+  - name: branch_city
+    type: String
+    expression: "any(adv.branch_city)"
+  - name: seniority_level
+    type: String
+    expression: "any(adv.seniority_level)"
+  - name: client_count
+    type: UInt64
+    expression: "toUInt64(uniqExactIf(c.client_id, c.client_id != ''))"
+  - name: account_count
+    type: UInt64
+    expression: "toUInt64(uniqExactIf(a.account_id, a.account_id != ''))"
+  - name: portfolio_count
+    type: UInt64
+    expression: "toUInt64(uniqExactIf(p.portfolio_id, p.portfolio_id != ''))"
+  - name: trade_count
+    type: UInt64
+    expression: "toUInt64(uniqExactIf(tr.trade_id, tr.trade_id != ''))"
+  - name: total_trade_gross_volume
+    type: Decimal128(2)
+    expression: "toDecimal128(sum(ifNull(tr.gross_amount, toDecimal64(0, 2))), 2)"
+  - name: total_commissions
+    type: Decimal128(2)
+    expression: "toDecimal128(sum(ifNull(tr.commission, toDecimal64(0, 2))), 2)"
+  - name: refreshed_at
+    type: DateTime
+    expression: "now()"
+group_by:
+  - adv.organisation_id
+  - adv.advisor_id

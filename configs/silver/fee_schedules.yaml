@@ -1,0 +1,50 @@
+layer: silver
+table_name: fee_schedules
+source_bronze_table: fee_schedules
+description: Normalized SCD Type 2 advisory fee schedules tracking fee bps changes per organisation.
+mode: scd2_and_current
+tenant_column: organisation_id
+business_keys:
+  - fee_schedule_id
+version_columns:
+  - updated_at
+  - processing_date
+tracked_attributes:
+  - schedule_name
+  - annual_fee_bps
+  - min_annual_fee
+  - billing_frequency
+  - is_active
+order_by:
+  - organisation_id
+  - fee_schedule_id
+filters:
+  - "fee_schedule_id != ''"
+columns:
+  - name: organisation_id
+    type: String
+    expression: "trim(organisation_id)"
+  - name: processing_date
+    type: Date
+    expression: "processing_date"
+  - name: fee_schedule_id
+    type: String
+    expression: "trim(ifNull(fee_schedule_id, ''))"
+  - name: schedule_name
+    type: String
+    expression: "trim(ifNull(schedule_name, ''))"
+  - name: annual_fee_bps
+    type: Decimal64(2)
+    expression: "toDecimal64(toString(round(ifNull(annual_fee_bps, 0), 2)), 2)"
+  - name: min_annual_fee
+    type: Decimal64(2)
+    expression: "toDecimal64(toString(round(ifNull(min_annual_fee, 0), 2)), 2)"
+  - name: billing_frequency
+    type: String
+    expression: "lower(trim(ifNull(billing_frequency, 'quarterly')))"
+  - name: is_active
+    type: UInt8
+    expression: "toUInt8(ifNull(is_active, 1) != 0)"
+  - name: updated_at
+    type: DateTime
+    expression: "parseDateTimeBestEffort(trim(ifNull(updated_at, '1970-01-01 00:00:00')))"

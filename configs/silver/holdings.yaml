@@ -1,0 +1,69 @@
+layer: silver
+table_name: holdings
+source_bronze_table: holdings
+description: Normalized daily portfolio holdings deduplicated to one row per (organisation_id, holding_id).
+mode: dedup_current
+tenant_column: organisation_id
+business_keys:
+  - holding_id
+version_columns:
+  - updated_at
+  - processing_date
+parent_relationships:
+  - parent_table: portfolios
+    local_key: portfolio_id
+    parent_key: portfolio_id
+    enforce_tenant_match: true
+  - parent_table: securities
+    local_key: security_id
+    parent_key: security_id
+    enforce_tenant_match: true
+order_by:
+  - organisation_id
+  - as_of_date
+  - portfolio_id
+  - security_id
+filters:
+  - "holding_id != ''"
+  - "portfolio_id != ''"
+  - "quantity > 0"
+columns:
+  - name: organisation_id
+    type: String
+    expression: "trim(organisation_id)"
+  - name: processing_date
+    type: Date
+    expression: "processing_date"
+  - name: holding_id
+    type: String
+    expression: "trim(ifNull(holding_id, ''))"
+  - name: portfolio_id
+    type: String
+    expression: "trim(ifNull(portfolio_id, ''))"
+  - name: security_id
+    type: String
+    expression: "trim(ifNull(security_id, ''))"
+  - name: as_of_date
+    type: Date
+    expression: "toDate(trim(ifNull(as_of_date, '1970-01-01')))"
+  - name: quantity
+    type: Decimal64(4)
+    expression: "toDecimal64(toString(round(ifNull(quantity, 0), 4)), 4)"
+  - name: cost_basis
+    type: Decimal64(2)
+    expression: "toDecimal64(toString(round(ifNull(cost_basis, 0), 2)), 2)"
+  - name: market_price
+    type: Decimal64(4)
+    expression: "toDecimal64(toString(round(ifNull(market_price, 0), 4)), 4)"
+  - name: market_value
+    type: Decimal64(2)
+    expression: "toDecimal64(toString(round(ifNull(market_value, 0), 2)), 2)"
+  - name: unrealized_pnl
+    type: Decimal64(2)
+    expression: "toDecimal64(toString(round(ifNull(market_value, 0), 2)), 2) - toDecimal64(toString(round(ifNull(cost_basis, 0), 2)), 2)"
+  - name: currency
+    type: String
+    expression: "upper(trim(ifNull(currency, 'USD')))"
+  - name: updated_at
+    type: DateTime
+    expression: "parseDateTimeBestEffort(trim(ifNull(updated_at, '1970-01-01 00:00:00')))"

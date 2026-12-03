@@ -1,0 +1,36 @@
+layer: bronze
+table_name: fee_schedules
+description: Raw advisory fee tier schedules stored as partitioned ORC in MinIO.
+source_format: ORC
+bucket: bronze
+path_prefix: source/fee_schedules
+file_glob: organisation_id=*/processing_date=*/*.orc
+partition_columns:
+  - name: organisation_id
+    type: String
+    path_regex: "organisation_id=([^/]+)"
+  - name: processing_date
+    type: Date
+    path_regex: "processing_date=([0-9]{4}-[0-9]{2}-[0-9]{2})"
+columns:
+  - name: fee_schedule_id
+    type: String
+    nullable: true
+  - name: schedule_name
+    type: String
+    nullable: true
+  - name: annual_fee_bps
+    type: Float64
+    nullable: true
+  - name: min_annual_fee
+    type: Float64
+    nullable: true
+  - name: billing_frequency
+    type: String
+    nullable: true
+  - name: is_active
+    type: Int32
+    nullable: true
+  - name: updated_at
+    type: String
+    nullable: true

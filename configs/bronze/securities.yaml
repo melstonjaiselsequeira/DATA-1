@@ -1,0 +1,45 @@
+layer: bronze
+table_name: securities
+description: Raw tradable securities instrument master with daily reference prices.
+source_format: ORC
+bucket: bronze
+path_prefix: source/securities
+file_glob: organisation_id=*/processing_date=*/*.orc
+partition_columns:
+  - name: organisation_id
+    type: String
+    path_regex: "organisation_id=([^/]+)"
+  - name: processing_date
+    type: Date
+    path_regex: "processing_date=([0-9]{4}-[0-9]{2}-[0-9]{2})"
+columns:
+  - name: security_id
+    type: String
+    nullable: true
+  - name: ticker
+    type: String
+    nullable: true
+  - name: isin
+    type: String
+    nullable: true
+  - name: security_name
+    type: String
+    nullable: true
+  - name: asset_class
+    type: String
+    nullable: true
+  - name: sector
+    type: String
+    nullable: true
+  - name: currency
+    type: String
+    nullable: true
+  - name: reference_price
+    type: Float64
+    nullable: true
+  - name: is_active
+    type: Int32
+    nullable: true
+  - name: updated_at
+    type: String
+    nullable: true

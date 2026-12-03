@@ -1,0 +1,107 @@
+layer: gold
+table_name: gold_holdings_by_asset_class
+description: Tenant-isolated asset allocation across asset classes storing mergeable AggregateFunction states for non-additive distinct counts and averages.
+depends_on_silver:
+  - holdings
+  - securities
+  - portfolios
+  - accounts
+engine:
+  type: AggregatingMergeTree
+  params: []
+  order_by:
+    - organisation_id
+    - as_of_date
+    - asset_class
+    - currency
+  partition_by: "toYYYYMM(as_of_date)"
+  rationale: >
+    AggregatingMergeTree is chosen because asset-class allocation combines additive
+    market value and cost basis sums with non-additive exact distinct portfolio and
+    client counts (uniqExact) and average holding sizes (avg). Storing binary
+    AggregateFunction states allows exact incremental merges queried through
+    gold_holdings_by_asset_class_v.
+source:
+  base_table: holdings_current
+  alias: h
+  joins:
+    - table: securities_current
+      alias: s
+      join_type: INNER
+      condition: "h.organisation_id = s.organisation_id AND h.security_id = s.security_id"
+    - table: portfolios_current
+      alias: p
+      join_type: INNER
+      condition: "h.organisation_id = p.organisation_id AND h.portfolio_id = p.portfolio_id"
+    - table: accounts_current
+      alias: a
+      join_type: INNER
+      condition: "p.organisation_id = a.organisation_id AND p.account_id = a.account_id"
+select:
+  - name: organisation_id
+    type: String
+    expression: "h.organisation_id"
+  - name: as_of_date
+    type: Date
+    expression: "h.as_of_date"
+  - name: asset_class
+    type: String
+    expression: "s.asset_class"
+  - name: currency
+    type: String
+    expression: "h.currency"
+  - name: market_value_state
+    type: "AggregateFunction(sum, Float64)"
+    expression: "sumState(toFloat64(h.market_value))"
+  - name: cost_basis_state
+    type: "AggregateFunction(sum, Float64)"
+    expression: "sumState(toFloat64(h.cost_basis))"
+  - name: distinct_portfolios_state
+    type: "AggregateFunction(uniqExact, String)"
+    expression: "uniqExactState(h.portfolio_id)"
+  - name: distinct_clients_state
+    type: "AggregateFunction(uniqExact, String)"
+    expression: "uniqExactState(a.client_id)"
+  - name: avg_position_value_state
+    type: "AggregateFunction(avg, Float64)"
+    expression: "avgState(toFloat64(h.market_value))"
+group_by:
+  - h.organisation_id
+  - h.as_of_date
+  - s.asset_class
+  - h.currency
+read_view:
+  name: gold_holdings_by_asset_class_v
+  select:
+    - name: organisation_id
+      type: String
+      expression: "organisation_id"
+    - name: as_of_date
+      type: Date
+      expression: "as_of_date"
+    - name: asset_class
+      type: String
+      expression: "asset_class"
+    - name: currency
+      type: String
+      expression: "currency"
+    - name: total_market_value
+      type: Float64
+      expression: "round(sumMerge(market_value_state), 2)"
+    - name: total_cost_basis
+      type: Float64
+      expression: "round(sumMerge(cost_basis_state), 2)"
+    - name: distinct_portfolios
+      type: UInt64
+      expression: "uniqExactMerge(distinct_portfolios_state)"
+    - name: distinct_clients
+      type: UInt64
+      expression: "uniqExactMerge(distinct_clients_state)"
+    - name: avg_position_value
+      type: Float64
+      expression: "round(avgMerge(avg_position_value_state), 2)"
+  group_by:
+    - organisation_id
+    - as_of_date
+    - asset_class
+    - currency

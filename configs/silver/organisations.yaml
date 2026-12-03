@@ -1,0 +1,49 @@
+layer: silver
+table_name: organisations
+source_bronze_table: organisations
+description: Normalized SCD Type 2 wealth-management organisation master.
+mode: scd2_and_current
+tenant_column: organisation_id
+business_keys:
+  - org_code
+version_columns:
+  - updated_at
+  - processing_date
+tracked_attributes:
+  - firm_name
+  - base_currency
+  - regulatory_region
+  - status
+order_by:
+  - organisation_id
+  - org_code
+filters:
+  - "org_code != ''"
+columns:
+  - name: organisation_id
+    type: String
+    expression: "trim(organisation_id)"
+  - name: processing_date
+    type: Date
+    expression: "processing_date"
+  - name: org_code
+    type: String
+    expression: "upper(trim(ifNull(org_code, '')))"
+  - name: firm_name
+    type: String
+    expression: "trim(ifNull(firm_name, ''))"
+  - name: base_currency
+    type: String
+    expression: "upper(trim(ifNull(base_currency, 'USD')))"
+  - name: regulatory_region
+    type: String
+    expression: "upper(trim(ifNull(regulatory_region, '')))"
+  - name: status
+    type: String
+    expression: "lower(trim(ifNull(status, 'active')))"
+  - name: created_at
+    type: DateTime
+    expression: "parseDateTimeBestEffort(trim(ifNull(created_at, '1970-01-01 00:00:00')))"
+  - name: updated_at
+    type: DateTime
+    expression: "parseDateTimeBestEffort(trim(ifNull(updated_at, '1970-01-01 00:00:00')))"

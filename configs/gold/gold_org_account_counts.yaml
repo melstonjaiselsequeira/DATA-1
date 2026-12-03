@@ -1,0 +1,66 @@
+layer: gold
+table_name: gold_org_account_counts
+description: Tenant-isolated account counts, distinct clients, cash balances, and average advisory fee bps by account type and status.
+depends_on_silver:
+  - accounts
+  - fee_schedules
+  - clients
+engine:
+  type: ReplacingMergeTree
+  params:
+    - "refreshed_at"
+  order_by:
+    - organisation_id
+    - account_type
+    - status
+    - currency
+  rationale: >
+    ReplacingMergeTree(refreshed_at) is chosen because account counts and cash summaries
+    represent a mutable current-state operational snapshot per (organisation_id,
+    account_type, status, currency). Keeping the latest version by refreshed_at prevents
+    stale duplicate snapshots while supporting fast point lookups.
+source:
+  base_table: accounts_current
+  alias: a
+  joins:
+    - table: fee_schedules_current
+      alias: fs
+      join_type: INNER
+      condition: "a.organisation_id = fs.organisation_id AND a.fee_schedule_id = fs.fee_schedule_id"
+    - table: clients_current
+      alias: c
+      join_type: INNER
+      condition: "a.organisation_id = c.organisation_id AND a.client_id = c.client_id"
+select:
+  - name: organisation_id
+    type: String
+    expression: "a.organisation_id"
+  - name: account_type
+    type: String
+    expression: "a.account_type"
+  - name: status
+    type: String
+    expression: "a.status"
+  - name: currency
+    type: String
+    expression: "a.currency"
+  - name: account_count
+    type: UInt64
+    expression: "toUInt64(uniqExact(a.account_id))"
+  - name: distinct_clients
+    type: UInt64
+    expression: "toUInt64(uniqExact(c.client_id))"
+  - name: total_cash_balance
+    type: Decimal128(2)
+    expression: "toDecimal128(sum(a.cash_balance), 2)"
+  - name: avg_fee_bps
+    type: Float64
+    expression: "round(avg(toFloat64(fs.annual_fee_bps)), 2)"
+  - name: refreshed_at
+    type: DateTime
+    expression: "now()"
+group_by:
+  - a.organisation_id
+  - a.account_type
+  - a.status
+  - a.currency

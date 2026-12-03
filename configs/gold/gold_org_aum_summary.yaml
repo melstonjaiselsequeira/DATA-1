@@ -1,0 +1,70 @@
+layer: gold
+table_name: gold_org_aum_summary
+description: Daily tenant-isolated Assets Under Management (AUM) rollup across holdings, portfolios, accounts, and organisations.
+depends_on_silver:
+  - holdings
+  - portfolios
+  - accounts
+  - organisations
+engine:
+  type: SummingMergeTree
+  params:
+    - "(total_market_value, total_cost_basis, unrealized_pnl, position_count, total_units)"
+  order_by:
+    - organisation_id
+    - as_of_date
+    - currency
+  partition_by: "toYYYYMM(as_of_date)"
+  rationale: >
+    SummingMergeTree is chosen because daily AUM totals (market value, cost basis,
+    unrealized P&L, position count, and share units) are strictly additive financial
+    rollups keyed by (organisation_id, as_of_date, currency). ClickHouse background
+    merges fold matching keys automatically for compact storage and rapid executive queries.
+source:
+  base_table: holdings_current
+  alias: h
+  joins:
+    - table: portfolios_current
+      alias: p
+      join_type: INNER
+      condition: "h.organisation_id = p.organisation_id AND h.portfolio_id = p.portfolio_id"
+    - table: accounts_current
+      alias: a
+      join_type: INNER
+      condition: "p.organisation_id = a.organisation_id AND p.account_id = a.account_id"
+    - table: organisations_current
+      alias: org
+      join_type: INNER
+      condition: "a.organisation_id = org.organisation_id"
+select:
+  - name: organisation_id
+    type: String
+    expression: "h.organisation_id"
+  - name: as_of_date
+    type: Date
+    expression: "h.as_of_date"
+  - name: currency
+    type: String
+    expression: "h.currency"
+  - name: firm_name
+    type: String
+    expression: "any(org.firm_name)"
+  - name: total_market_value
+    type: Decimal128(2)
+    expression: "toDecimal128(sum(h.market_value), 2)"
+  - name: total_cost_basis
+    type: Decimal128(2)
+    expression: "toDecimal128(sum(h.cost_basis), 2)"
+  - name: unrealized_pnl
+    type: Decimal128(2)
+    expression: "toDecimal128(sum(h.unrealized_pnl), 2)"
+  - name: position_count
+    type: UInt64
+    expression: "toUInt64(count())"
+  - name: total_units
+    type: Decimal128(4)
+    expression: "toDecimal128(sum(h.quantity), 4)"
+group_by:
+  - h.organisation_id
+  - h.as_of_date
+  - h.currency

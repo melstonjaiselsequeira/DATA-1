@@ -1,0 +1,86 @@
+layer: gold
+table_name: gold_portfolio_valuations
+description: Latest tenant-isolated portfolio valuation scorecard combining holdings market value, unrealized P&L, account cash, and client details.
+depends_on_silver:
+  - portfolios
+  - accounts
+  - clients
+  - holdings
+engine:
+  type: ReplacingMergeTree
+  params:
+    - "refreshed_at"
+  order_by:
+    - organisation_id
+    - portfolio_id
+  rationale: >
+    ReplacingMergeTree(refreshed_at) is chosen because each portfolio's valuation scorecard
+    is a mutable entity-level snapshot keyed by (organisation_id, portfolio_id) refreshed
+    on every daily valuation run.
+source:
+  base_table: portfolios_current
+  alias: p
+  joins:
+    - table: accounts_current
+      alias: a
+      join_type: INNER
+      condition: "p.organisation_id = a.organisation_id AND p.account_id = a.account_id"
+    - table: clients_current
+      alias: c
+      join_type: INNER
+      condition: "a.organisation_id = c.organisation_id AND a.client_id = c.client_id"
+    - table: holdings_current
+      alias: h
+      join_type: INNER
+      condition: "p.organisation_id = h.organisation_id AND p.portfolio_id = h.portfolio_id"
+where:
+  - "h.as_of_date = (SELECT max(as_of_date) FROM silver.holdings_current)"
+select:
+  - name: organisation_id
+    type: String
+    expression: "p.organisation_id"
+  - name: portfolio_id
+    type: String
+    expression: "p.portfolio_id"
+  - name: portfolio_name
+    type: String
+    expression: "any(p.portfolio_name)"
+  - name: strategy_type
+    type: String
+    expression: "any(p.strategy_type)"
+  - name: account_id
+    type: String
+    expression: "any(a.account_id)"
+  - name: client_id
+    type: String
+    expression: "any(c.client_id)"
+  - name: client_name
+    type: String
+    expression: "any(c.client_name)"
+  - name: currency
+    type: String
+    expression: "any(a.currency)"
+  - name: latest_valuation_date
+    type: Date
+    expression: "max(h.as_of_date)"
+  - name: latest_holdings_value
+    type: Decimal128(2)
+    expression: "toDecimal128(sum(h.market_value), 2)"
+  - name: latest_cost_basis
+    type: Decimal128(2)
+    expression: "toDecimal128(sum(h.cost_basis), 2)"
+  - name: unrealized_pnl
+    type: Decimal128(2)
+    expression: "toDecimal128(sum(h.unrealized_pnl), 2)"
+  - name: account_cash_balance
+    type: Decimal64(2)
+    expression: "any(a.cash_balance)"
+  - name: holding_count
+    type: UInt64
+    expression: "toUInt64(count())"
+  - name: refreshed_at
+    type: DateTime
+    expression: "now()"
+group_by:
+  - p.organisation_id
+  - p.portfolio_id

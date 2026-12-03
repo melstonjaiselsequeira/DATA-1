@@ -1,0 +1,63 @@
+layer: silver
+table_name: clients
+source_bronze_table: clients
+description: Normalized SCD Type 2 wealth clients deduplicated by (organisation_id, client_id).
+mode: scd2_and_current
+tenant_column: organisation_id
+business_keys:
+  - client_id
+version_columns:
+  - updated_at
+  - processing_date
+tracked_attributes:
+  - advisor_id
+  - client_name
+  - client_segment
+  - risk_profile
+  - country_code
+  - kyc_status
+parent_relationships:
+  - parent_table: advisors
+    local_key: advisor_id
+    parent_key: advisor_id
+    enforce_tenant_match: true
+order_by:
+  - organisation_id
+  - client_id
+filters:
+  - "client_id != ''"
+  - "advisor_id != ''"
+columns:
+  - name: organisation_id
+    type: String
+    expression: "trim(organisation_id)"
+  - name: processing_date
+    type: Date
+    expression: "processing_date"
+  - name: client_id
+    type: String
+    expression: "trim(ifNull(client_id, ''))"
+  - name: advisor_id
+    type: String
+    expression: "trim(ifNull(advisor_id, ''))"
+  - name: client_name
+    type: String
+    expression: "trim(ifNull(client_name, ''))"
+  - name: client_segment
+    type: String
+    expression: "lower(trim(ifNull(client_segment, 'affluent')))"
+  - name: risk_profile
+    type: String
+    expression: "lower(trim(ifNull(risk_profile, 'balanced')))"
+  - name: country_code
+    type: String
+    expression: "upper(trim(ifNull(country_code, '')))"
+  - name: kyc_status
+    type: String
+    expression: "lower(trim(ifNull(kyc_status, 'verified')))"
+  - name: onboarded_date
+    type: Date
+    expression: "toDate(trim(ifNull(onboarded_date, '1970-01-01')))"
+  - name: updated_at
+    type: DateTime
+    expression: "parseDateTimeBestEffort(trim(ifNull(updated_at, '1970-01-01 00:00:00')))"

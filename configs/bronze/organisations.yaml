@@ -1,0 +1,36 @@
+layer: bronze
+table_name: organisations
+description: Raw wealth-management firm reference snapshots stored as partitioned ORC in MinIO.
+source_format: ORC
+bucket: bronze
+path_prefix: source/organisations
+file_glob: organisation_id=*/processing_date=*/*.orc
+partition_columns:
+  - name: organisation_id
+    type: String
+    path_regex: "organisation_id=([^/]+)"
+  - name: processing_date
+    type: Date
+    path_regex: "processing_date=([0-9]{4}-[0-9]{2}-[0-9]{2})"
+columns:
+  - name: org_code
+    type: String
+    nullable: true
+  - name: firm_name
+    type: String
+    nullable: true
+  - name: base_currency
+    type: String
+    nullable: true
+  - name: regulatory_region
+    type: String
+    nullable: true
+  - name: status
+    type: String
+    nullable: true
+  - name: created_at
+    type: String
+    nullable: true
+  - name: updated_at
+    type: String
+    nullable: true

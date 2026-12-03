@@ -1,0 +1,36 @@
+layer: bronze
+table_name: advisors
+description: Raw wealth advisor directory stored as partitioned ORC in MinIO.
+source_format: ORC
+bucket: bronze
+path_prefix: source/advisors
+file_glob: organisation_id=*/processing_date=*/*.orc
+partition_columns:
+  - name: organisation_id
+    type: String
+    path_regex: "organisation_id=([^/]+)"
+  - name: processing_date
+    type: Date
+    path_regex: "processing_date=([0-9]{4}-[0-9]{2}-[0-9]{2})"
+columns:
+  - name: advisor_id
+    type: String
+    nullable: true
+  - name: advisor_name
+    type: String
+    nullable: true
+  - name: branch_city
+    type: String
+    nullable: true
+  - name: seniority_level
+    type: String
+    nullable: true
+  - name: status
+    type: String
+    nullable: true
+  - name: hire_date
+    type: String
+    nullable: true
+  - name: updated_at
+    type: String
+    nullable: true

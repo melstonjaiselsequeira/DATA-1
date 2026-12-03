@@ -1,0 +1,45 @@
+layer: bronze
+table_name: holdings
+description: Raw daily portfolio position snapshots (child of portfolios and securities).
+source_format: ORC
+bucket: bronze
+path_prefix: source/holdings
+file_glob: organisation_id=*/processing_date=*/*.orc
+partition_columns:
+  - name: organisation_id
+    type: String
+    path_regex: "organisation_id=([^/]+)"
+  - name: processing_date
+    type: Date
+    path_regex: "processing_date=([0-9]{4}-[0-9]{2}-[0-9]{2})"
+columns:
+  - name: holding_id
+    type: String
+    nullable: true
+  - name: portfolio_id
+    type: String
+    nullable: true
+  - name: security_id
+    type: String
+    nullable: true
+  - name: as_of_date
+    type: String
+    nullable: true
+  - name: quantity
+    type: Float64
+    nullable: true
+  - name: cost_basis
+    type: Float64
+    nullable: true
+  - name: market_price
+    type: Float64
+    nullable: true
+  - name: market_value
+    type: Float64
+    nullable: true
+  - name: currency
+    type: String
+    nullable: true
+  - name: updated_at
+    type: String
+    nullable: true

@@ -1,0 +1,42 @@
+layer: bronze
+table_name: statements
+description: Raw periodic account valuation statements (child of accounts).
+source_format: ORC
+bucket: bronze
+path_prefix: source/statements
+file_glob: organisation_id=*/processing_date=*/*.orc
+partition_columns:
+  - name: organisation_id
+    type: String
+    path_regex: "organisation_id=([^/]+)"
+  - name: processing_date
+    type: Date
+    path_regex: "processing_date=([0-9]{4}-[0-9]{2}-[0-9]{2})"
+columns:
+  - name: statement_id
+    type: String
+    nullable: true
+  - name: account_id
+    type: String
+    nullable: true
+  - name: statement_date
+    type: String
+    nullable: true
+  - name: beginning_value
+    type: Float64
+    nullable: true
+  - name: net_flows
+    type: Float64
+    nullable: true
+  - name: ending_value
+    type: Float64
+    nullable: true
+  - name: accrued_fees
+    type: Float64
+    nullable: true
+  - name: currency
+    type: String
+    nullable: true
+  - name: updated_at
+    type: String
+    nullable: true

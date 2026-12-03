@@ -1,0 +1,39 @@
+layer: bronze
+table_name: portfolios
+description: Raw investment portfolios (child of accounts).
+source_format: ORC
+bucket: bronze
+path_prefix: source/portfolios
+file_glob: organisation_id=*/processing_date=*/*.orc
+partition_columns:
+  - name: organisation_id
+    type: String
+    path_regex: "organisation_id=([^/]+)"
+  - name: processing_date
+    type: Date
+    path_regex: "processing_date=([0-9]{4}-[0-9]{2}-[0-9]{2})"
+columns:
+  - name: portfolio_id
+    type: String
+    nullable: true
+  - name: account_id
+    type: String
+    nullable: true
+  - name: portfolio_name
+    type: String
+    nullable: true
+  - name: strategy_type
+    type: String
+    nullable: true
+  - name: benchmark_code
+    type: String
+    nullable: true
+  - name: status
+    type: String
+    nullable: true
+  - name: inception_date
+    type: String
+    nullable: true
+  - name: updated_at
+    type: String
+    nullable: true

@@ -1,0 +1,57 @@
+layer: silver
+table_name: statements
+source_bronze_table: statements
+description: Normalized and deduplicated periodic account statements keeping latest restatement per (organisation_id, statement_id).
+mode: dedup_current
+tenant_column: organisation_id
+business_keys:
+  - statement_id
+version_columns:
+  - updated_at
+  - processing_date
+parent_relationships:
+  - parent_table: accounts
+    local_key: account_id
+    parent_key: account_id
+    enforce_tenant_match: true
+order_by:
+  - organisation_id
+  - statement_date
+  - account_id
+filters:
+  - "statement_id != ''"
+  - "account_id != ''"
+columns:
+  - name: organisation_id
+    type: String
+    expression: "trim(organisation_id)"
+  - name: processing_date
+    type: Date
+    expression: "processing_date"
+  - name: statement_id
+    type: String
+    expression: "trim(ifNull(statement_id, ''))"
+  - name: account_id
+    type: String
+    expression: "trim(ifNull(account_id, ''))"
+  - name: statement_date
+    type: Date
+    expression: "toDate(trim(ifNull(statement_date, '1970-01-01')))"
+  - name: beginning_value
+    type: Decimal64(2)
+    expression: "toDecimal64(toString(round(ifNull(beginning_value, 0), 2)), 2)"
+  - name: net_flows
+    type: Decimal64(2)
+    expression: "toDecimal64(toString(round(ifNull(net_flows, 0), 2)), 2)"
+  - name: ending_value
+    type: Decimal64(2)
+    expression: "toDecimal64(toString(round(ifNull(ending_value, 0), 2)), 2)"
+  - name: accrued_fees
+    type: Decimal64(2)
+    expression: "toDecimal64(toString(round(ifNull(accrued_fees, 0), 2)), 2)"
+  - name: currency
+    type: String
+    expression: "upper(trim(ifNull(currency, 'USD')))"
+  - name: updated_at
+    type: DateTime
+    expression: "parseDateTimeBestEffort(trim(ifNull(updated_at, '1970-01-01 00:00:00')))"

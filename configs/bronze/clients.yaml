@@ -1,0 +1,42 @@
+layer: bronze
+table_name: clients
+description: Raw synthetic wealth client master records (child of advisors).
+source_format: ORC
+bucket: bronze
+path_prefix: source/clients
+file_glob: organisation_id=*/processing_date=*/*.orc
+partition_columns:
+  - name: organisation_id
+    type: String
+    path_regex: "organisation_id=([^/]+)"
+  - name: processing_date
+    type: Date
+    path_regex: "processing_date=([0-9]{4}-[0-9]{2}-[0-9]{2})"
+columns:
+  - name: client_id
+    type: String
+    nullable: true
+  - name: advisor_id
+    type: String
+    nullable: true
+  - name: client_name
+    type: String
+    nullable: true
+  - name: client_segment
+    type: String
+    nullable: true
+  - name: risk_profile
+    type: String
+    nullable: true
+  - name: country_code
+    type: String
+    nullable: true
+  - name: kyc_status
+    type: String
+    nullable: true
+  - name: onboarded_date
+    type: String
+    nullable: true
+  - name: updated_at
+    type: String
+    nullable: true

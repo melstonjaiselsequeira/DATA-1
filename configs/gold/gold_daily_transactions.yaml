@@ -1,0 +1,63 @@
+layer: gold
+table_name: gold_daily_transactions
+description: Daily tenant-isolated cash flows, dividends, fee debits, trade settlements, and settlement rate by organisation and transaction type.
+depends_on_silver:
+  - transactions
+  - portfolios
+  - accounts
+engine:
+  type: MergeTree
+  params: []
+  order_by:
+    - organisation_id
+    - transaction_date
+    - transaction_type
+    - currency
+  partition_by: "toYYYYMM(transaction_date)"
+  rationale: >
+    Standard MergeTree is chosen for this daily ledger summary because it includes
+    non-additive ratio KPIs (settlement_rate_pct) rebuilt cleanly per batch. Plain
+    MergeTree guarantees predictable read semantics with zero background collapsing
+    side effects and fast date-range pruning by (organisation_id, transaction_date).
+source:
+  base_table: transactions_current
+  alias: t
+  joins:
+    - table: portfolios_current
+      alias: p
+      join_type: INNER
+      condition: "t.organisation_id = p.organisation_id AND t.portfolio_id = p.portfolio_id"
+    - table: accounts_current
+      alias: a
+      join_type: INNER
+      condition: "p.organisation_id = a.organisation_id AND p.account_id = a.account_id"
+select:
+  - name: organisation_id
+    type: String
+    expression: "t.organisation_id"
+  - name: transaction_date
+    type: Date
+    expression: "t.transaction_date"
+  - name: transaction_type
+    type: String
+    expression: "t.transaction_type"
+  - name: currency
+    type: String
+    expression: "t.currency"
+  - name: transaction_count
+    type: UInt64
+    expression: "toUInt64(count())"
+  - name: settled_count
+    type: UInt64
+    expression: "toUInt64(countIf(t.status = 'settled'))"
+  - name: settlement_rate_pct
+    type: Float64
+    expression: "round(if(count() = 0, 0.0, (countIf(t.status = 'settled') * 100.0) / count()), 2)"
+  - name: total_amount
+    type: Decimal128(2)
+    expression: "toDecimal128(sum(t.amount), 2)"
+group_by:
+  - t.organisation_id
+  - t.transaction_date
+  - t.transaction_type
+  - t.currency

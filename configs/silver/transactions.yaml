@@ -1,0 +1,71 @@
+layer: silver
+table_name: transactions
+source_bronze_table: transactions
+description: Normalized, deduplicated, quality-filtered ledger transactions excluding malformed blank-key rows.
+mode: dedup_current
+tenant_column: organisation_id
+business_keys:
+  - transaction_id
+version_columns:
+  - updated_at
+  - processing_date
+parent_relationships:
+  - parent_table: accounts
+    local_key: account_id
+    parent_key: account_id
+    enforce_tenant_match: true
+  - parent_table: portfolios
+    local_key: portfolio_id
+    parent_key: portfolio_id
+    enforce_tenant_match: true
+  - parent_table: securities
+    local_key: security_id
+    parent_key: security_id
+    nullable: true
+    enforce_tenant_match: true
+order_by:
+  - organisation_id
+  - transaction_date
+  - transaction_id
+filters:
+  - "transaction_id != ''"
+  - "account_id != ''"
+  - "portfolio_id != ''"
+columns:
+  - name: organisation_id
+    type: String
+    expression: "trim(organisation_id)"
+  - name: processing_date
+    type: Date
+    expression: "processing_date"
+  - name: transaction_id
+    type: String
+    expression: "trim(ifNull(transaction_id, ''))"
+  - name: account_id
+    type: String
+    expression: "trim(ifNull(account_id, ''))"
+  - name: portfolio_id
+    type: String
+    expression: "trim(ifNull(portfolio_id, ''))"
+  - name: security_id
+    type: String
+    nullable: true
+    expression: "nullIf(trim(ifNull(security_id, '')), '')"
+  - name: transaction_date
+    type: Date
+    expression: "toDate(trim(ifNull(transaction_date, '1970-01-01')))"
+  - name: transaction_type
+    type: String
+    expression: "lower(trim(ifNull(transaction_type, 'unknown')))"
+  - name: amount
+    type: Decimal64(2)
+    expression: "toDecimal64(toString(round(ifNull(amount, 0), 2)), 2)"
+  - name: currency
+    type: String
+    expression: "upper(trim(ifNull(currency, 'USD')))"
+  - name: status
+    type: String
+    expression: "lower(trim(ifNull(status, 'pending')))"
+  - name: updated_at
+    type: DateTime
+    expression: "parseDateTimeBestEffort(trim(ifNull(updated_at, '1970-01-01 00:00:00')))"

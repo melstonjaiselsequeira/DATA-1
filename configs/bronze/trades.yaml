@@ -1,0 +1,57 @@
+layer: bronze
+table_name: trades
+description: Raw security trade execution records (child of accounts, portfolios, and securities).
+source_format: ORC
+bucket: bronze
+path_prefix: source/trades
+file_glob: organisation_id=*/processing_date=*/*.orc
+partition_columns:
+  - name: organisation_id
+    type: String
+    path_regex: "organisation_id=([^/]+)"
+  - name: processing_date
+    type: Date
+    path_regex: "processing_date=([0-9]{4}-[0-9]{2}-[0-9]{2})"
+columns:
+  - name: trade_id
+    type: String
+    nullable: true
+  - name: account_id
+    type: String
+    nullable: true
+  - name: portfolio_id
+    type: String
+    nullable: true
+  - name: security_id
+    type: String
+    nullable: true
+  - name: trade_date
+    type: String
+    nullable: true
+  - name: settlement_date
+    type: String
+    nullable: true
+  - name: side
+    type: String
+    nullable: true
+  - name: quantity
+    type: Float64
+    nullable: true
+  - name: execution_price
+    type: Float64
+    nullable: true
+  - name: gross_amount
+    type: Float64
+    nullable: true
+  - name: commission
+    type: Float64
+    nullable: true
+  - name: currency
+    type: String
+    nullable: true
+  - name: status
+    type: String
+    nullable: true
+  - name: updated_at
+    type: String
+    nullable: true
